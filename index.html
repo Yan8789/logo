@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>校徽・系徽 照片疊圖工具</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <path d="M21 15l-5-5L5 21"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">校徽・系徽 照片疊圖工具</h1>
+          <p class="brand-sub">原尺寸輸出・純本機處理不上傳</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="photoMetaBadge" class="meta-badge hidden" title="原始圖片解析度"></span>
+        <button id="changePhotoBtn" class="btn btn-secondary hidden" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          更換底圖
+        </button>
+        <button id="topExportBtn" class="btn btn-primary" type="button" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          匯出原尺寸
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left / Center Canvas Stage -->
+      <section class="stage-section" aria-label="預覽畫布">
+        <div id="stageContainer" class="stage-container">
+          <!-- Empty State Dropzone -->
+          <div id="emptyDropzone" class="dropzone" tabindex="0" role="button" aria-label="點擊或拖曳上傳照片">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <path d="M21 15l-5-5L5 21"></path>
+              </svg>
+            </div>
+            <h2>開啟你的照片</h2>
+            <p>點擊選擇或將照片拖曳到這裡</p>
+            <span class="dropzone-hint">支援 JPG / PNG / WebP・將以原始解析度無縮水匯出</span>
+            <button id="openPhotoBtn" class="btn btn-primary btn-lg" type="button">選擇照片</button>
+          </div>
+
+          <!-- Active Canvas Wrapper -->
+          <div id="canvasWrapper" class="canvas-wrapper hidden">
+            <canvas id="editorCanvas"></canvas>
+          </div>
+
+          <!-- Drag-over overlay -->
+          <div id="dragOverlay" class="drag-overlay hidden" aria-hidden="true">
+            <div class="drag-overlay-box">放開滑鼠以開啟底圖照片</div>
+          </div>
+
+          <!-- Eyedropper floating preview -->
+          <div id="eyedropperPreview" class="eyedropper-preview hidden" aria-hidden="true">
+            <span id="eyedropperSwatch" class="eyedropper-swatch"></span>
+            <span id="eyedropperHex">#FFFFFF</span>
+          </div>
+        </div>
+
+        <div id="stageHintBar" class="stage-hint-bar hidden">
+          <span>拖曳移動</span>
+          <span class="dot">·</span>
+          <span>四角等比縮放</span>
+          <span class="dot">·</span>
+          <span>色塊四邊自由拉伸</span>
+          <span class="dot">·</span>
+          <span>上方圓點旋轉</span>
+          <span class="dot">·</span>
+          <span>方向鍵微調</span>
+        </div>
+      </section>
+
+      <!-- Right Sidebar Controls -->
+      <aside class="sidebar" aria-label="編輯面板">
+        <!-- Section 1: Emblem & Custom Overlay Picker -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <h3>加入覆蓋圖層</h3>
+            <div id="categoryTabs" class="chip-tabs" role="tablist">
+              <button class="chip active" data-category="all" type="button">全部</button>
+              <button class="chip" data-category="校徽" type="button">校徽</button>
+              <button class="chip" data-category="系徽" type="button">系徽</button>
+            </div>
+          </div>
+
+          <div id="badgeGrid" class="badge-grid"></div>
+
+          <button id="uploadCustomBtn" class="btn btn-dashed btn-full" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            上傳自訂圖片 / 徽章
+          </button>
+
+          <div class="shape-add-row">
+            <button id="addRectShapeBtn" class="btn btn-secondary btn-sm" type="button" title="加入可調顏色與圓角的矩形覆蓋色塊">
+              <span class="shape-icon shape-icon-rect" aria-hidden="true"></span>
+              加入矩形色塊
+            </button>
+            <button id="addEllipseShapeBtn" class="btn btn-secondary btn-sm" type="button" title="加入可調顏色與比例的圓形/橢圓覆蓋色塊">
+              <span class="shape-icon shape-icon-circle" aria-hidden="true"></span>
+              加入圓形色塊
+            </button>
+          </div>
+
+          <div id="customBadgeSection" class="custom-badges hidden">
+            <div class="sub-label">已上傳的自訂圖片（點擊再次加入）</div>
+            <div id="customBadgeGrid" class="badge-grid"></div>
+          </div>
+        </section>
+
+        <!-- Section 2: Active Layers List -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <h3>已加入圖層 <span class="header-hint">可拖拉排序</span></h3>
+            <span id="layerCountBadge" class="count-pill">0</span>
+          </div>
+          <div id="layerList" class="layer-list">
+            <p class="empty-note">尚未加入覆蓋圖層，請從上方選擇校徽、系徽、色塊或自訂圖片。</p>
+          </div>
+        </section>
+
+        <!-- Section 3: Selected Layer Inspector -->
+        <section class="panel-card" id="inspectorPanel">
+          <div class="panel-header">
+            <h3>圖層微調</h3>
+            <button id="resetLayerBtn" class="link-btn hidden" type="button">重設位置與大小</button>
+          </div>
+
+          <div id="inspectorEmpty" class="empty-note">
+            請在畫布上點選一個覆蓋圖層進行調整。
+          </div>
+
+          <div id="inspectorControls" class="inspector-controls hidden">
+            <!-- Shape-only controls -->
+            <div id="shapeInspectorGroup" class="shape-inspector hidden">
+              <div class="control-group">
+                <label>圖形樣式</label>
+                <div class="segmented-control" role="group" aria-label="圖形樣式">
+                  <button type="button" class="seg-btn active" data-shape="rect">矩形</button>
+                  <button type="button" class="seg-btn" data-shape="ellipse">圓形 / 橢圓</button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label for="shapeColorInput">填滿顏色</label>
+                <div class="color-picker-row">
+                  <label class="color-swatch-wrap" title="點擊開啟調色盤">
+                    <input id="shapeColorInput" type="color" value="#ffffff" />
+                  </label>
+                  <span id="shapeColorHex" class="hex-readout">#FFFFFF</span>
+                  <button id="eyedropperBtn" class="btn btn-secondary btn-sm eyedropper-btn" type="button" title="從底圖直接吸取顏色">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 22l1-1h3l9-9"></path>
+                      <path d="M3 21v-3l9-9"></path>
+                      <path d="M14.5 5.5l4 4"></path>
+                      <path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L16 11l-4-4 6.5-4.5z"></path>
+                    </svg>
+                    吸取底圖顏色
+                  </button>
+                </div>
+              </div>
+
+              <div id="radiusControlGroup" class="control-group">
+                <div class="control-label-row">
+                  <label for="radiusSlider">圓角程度</label>
+                  <span id="radiusValue" class="value-readout">8%</span>
+                </div>
+                <input id="radiusSlider" type="range" min="0" max="50" step="1" value="8" />
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label for="shapeWidthSlider">寬度（佔底圖寬）</label>
+                  <span id="shapeWidthValue" class="value-readout">20%</span>
+                </div>
+                <input id="shapeWidthSlider" type="range" min="1" max="100" step="0.5" value="20" />
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label for="shapeHeightSlider">高度（佔底圖高）</label>
+                  <span id="shapeHeightValue" class="value-readout">12%</span>
+                </div>
+                <input id="shapeHeightSlider" type="range" min="1" max="100" step="0.5" value="12" />
+              </div>
+            </div>
+
+            <!-- Quick 9-point alignment -->
+            <div class="control-group">
+              <div class="control-label-row">
+                <label>快速對齊位置</label>
+                <span class="control-sub">貼齊邊距 4%</span>
+              </div>
+              <div class="align-grid" role="group" aria-label="快速對齊">
+                <button type="button" class="align-btn" data-align="tl" title="左上">↖</button>
+                <button type="button" class="align-btn" data-align="tc" title="中上">↑</button>
+                <button type="button" class="align-btn" data-align="tr" title="右上">↗</button>
+                <button type="button" class="align-btn" data-align="ml" title="左中">←</button>
+                <button type="button" class="align-btn" data-align="mc" title="正中央">•</button>
+                <button type="button" class="align-btn" data-align="mr" title="右中">→</button>
+                <button type="button" class="align-btn" data-align="bl" title="左下">↙</button>
+                <button type="button" class="align-btn" data-align="bc" title="中下">↓</button>
+                <button type="button" class="align-btn" data-align="br" title="右下">↘</button>
+              </div>
+            </div>
+
+            <!-- Image Size (hidden for shapes) -->
+            <div id="imageScaleGroup" class="control-group">
+              <div class="control-label-row">
+                <label for="scaleSlider">大小（佔底圖寬度）</label>
+                <span id="scaleValue" class="value-readout">20%</span>
+              </div>
+              <input id="scaleSlider" type="range" min="3" max="100" step="0.5" value="20" />
+            </div>
+
+            <!-- Rotation -->
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="rotationSlider">旋轉角度</label>
+                <div class="inline-actions">
+                  <span id="rotationValue" class="value-readout">0°</span>
+                  <button id="zeroRotationBtn" class="mini-btn" type="button">歸零</button>
+                </div>
+              </div>
+              <input id="rotationSlider" type="range" min="-180" max="180" step="1" value="0" />
+            </div>
+
+            <!-- Opacity -->
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="opacitySlider">不透明度</label>
+                <span id="opacityValue" class="value-readout">100%</span>
+              </div>
+              <input id="opacitySlider" type="range" min="10" max="100" step="1" value="100" />
+            </div>
+
+            <!-- Layer Actions -->
+            <div class="inspector-actions">
+              <button id="duplicateLayerBtn" class="btn btn-secondary btn-sm" type="button">複製圖層</button>
+              <button id="deleteLayerBtn" class="btn btn-danger btn-sm" type="button">刪除圖層</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 4: Export Panel -->
+        <section class="panel-card export-card">
+          <div class="panel-header">
+            <h3>原尺寸匯出設定</h3>
+          </div>
+
+          <div class="control-group">
+            <label for="exportFormat">輸出格式</label>
+            <select id="exportFormat" class="select-input">
+              <option value="image/png">PNG（無損畫質，檔案較大）</option>
+              <option value="image/jpeg">JPG（高畫質，適合分享）</option>
+              <option value="image/webp">WebP（高壓縮，畫質佳）</option>
+              <option value="application/pdf">PDF（文件格式，原解析度嵌入）</option>
+            </select>
+          </div>
+
+          <div id="qualityGroup" class="control-group hidden">
+            <div class="control-label-row">
+              <label for="exportQuality">圖片品質</label>
+              <span id="qualityValue" class="value-readout">95%</span>
+            </div>
+            <input id="exportQuality" type="range" min="70" max="100" step="1" value="95" />
+          </div>
+
+          <button id="exportBtn" class="btn btn-primary btn-full btn-lg" type="button" disabled>
+            下載原尺寸圖片
+          </button>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input id="basePhotoInput" type="file" accept="image/*" hidden />
+  <input id="customOverlayInput" type="file" accept="image/*" hidden />
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./badges.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
