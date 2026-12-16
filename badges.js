@@ -25,9 +25,15 @@ window.BADGE_PRESETS = [
     src: './logo/第二校徽.webp'
   },
   {
-    id: 'dept-1',
-    name: '系徽',
+    id: 'dept-with-bg',
+    name: '系徽（有底）',
     category: '系徽',
-    src: './logo/系徽.png'
+    src: './logo/系徽_有底.png'
+  },
+  {
+    id: 'dept-no-bg',
+    name: '系徽（無底）',
+    category: '系徽',
+    src: './logo/系徽_無底.png'
   }
 ];
